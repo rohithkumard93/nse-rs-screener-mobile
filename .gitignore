@@ -1,0 +1,10 @@
+# Python & OS
+__pycache__/
+*.py[cod]
+*.pkl
+.DS_Store
+Thumbs.db
+
+# Local runtime cache & paper trading ledger
+cache/
+data/
