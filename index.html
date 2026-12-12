@@ -1,0 +1,1074 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<meta name="theme-color" content="#0d1117" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<title>NSE RS Screener — Mobile</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-annotation@3.0.1/dist/chartjs-plugin-annotation.min.js"></script>
+<style>
+  :root {
+    --bg: #0d1117;
+    --bg2: #161b22;
+    --bg3: #21262d;
+    --border: #30363d;
+    --text: #e6edf3;
+    --text2: #8b949e;
+    --green: #3fb950;
+    --green-dim: #1a3626;
+    --red: #f85149;
+    --red-dim: #3d1a19;
+    --blue: #58a6ff;
+    --yellow: #d29922;
+    --accent: #238636;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { background: var(--bg); color: var(--text); font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; min-height: 100vh; overflow-x: hidden; }
+
+  /* ── Header ── */
+  header {
+    position: sticky; top: 0; z-index: 40;
+    background: var(--bg2);
+    border-bottom: 1px solid var(--border);
+    padding: 10px 14px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  header h1 { font-size: 1.02rem; font-weight: 800; color: var(--text); }
+  header h1 span { color: var(--blue); }
+  .badge {
+    font-size: 0.7rem; padding: 3px 8px;
+    border-radius: 20px; font-weight: 600; white-space: nowrap;
+  }
+  .badge-green { background: var(--green-dim); color: var(--green); border: 1px solid var(--green); }
+  .badge-red   { background: var(--red-dim);   color: var(--red);   border: 1px solid var(--red); }
+  .badge-blue  { background: #0d2149; color: var(--blue); border: 1px solid var(--blue); }
+
+  .search-row {
+    display: flex; align-items: center; gap: 6px; flex: 1; min-width: 210px;
+  }
+  .search-row input {
+    flex: 1; min-width: 0; height: 38px;
+    background: var(--bg3); color: var(--text); border: 1px solid var(--border);
+    border-radius: 8px; padding: 0 10px; font-size: 0.88rem;
+  }
+
+  .btn {
+    min-height: 38px; padding: 8px 14px; border-radius: 8px; border: none;
+    font-weight: 600; font-size: 0.84rem; cursor: pointer; transition: 0.15s;
+    display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+    text-decoration: none; white-space: nowrap;
+  }
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-primary:active { filter: brightness(1.15); }
+  .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+  .btn-outline { background: transparent; color: var(--blue); border: 1px solid var(--blue); }
+  .btn-outline:active { background: #0d2149; }
+
+  /* ── Quick Action Bar & Collapsible Filters ── */
+  .action-strip {
+    background: var(--bg2);
+    border-bottom: 1px solid var(--border);
+    padding: 8px 14px;
+    display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  }
+  .controls {
+    background: var(--bg2);
+    border-bottom: 1px solid var(--border);
+    padding: 10px 14px;
+    display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  }
+  .ctrl-group { display: flex; flex-direction: column; gap: 3px; min-width: 110px; }
+  .ctrl-group label { font-size: 0.7rem; color: var(--text2); text-transform: uppercase; letter-spacing: .4px; }
+  .ctrl-group select, .ctrl-group input[type=number] {
+    background: var(--bg3); color: var(--text); border: 1px solid var(--border);
+    border-radius: 7px; padding: 7px 8px; font-size: 0.84rem; width: 100%; height: 36px;
+  }
+
+  .mobile-only { display: none; }
+
+  /* ── Progress ── */
+  #progress-bar-wrap {
+    display: none;
+    background: var(--bg2);
+    padding: 8px 14px;
+    border-bottom: 1px solid var(--border);
+  }
+  .progress-track { background: var(--bg3); border-radius: 4px; height: 6px; overflow: hidden; }
+  .progress-fill { background: linear-gradient(90deg, var(--blue), var(--green)); height: 100%; border-radius: 4px; transition: width 0.4s; }
+  #progress-label { font-size: 0.78rem; color: var(--text2); margin-top: 4px; }
+
+  /* ── NIFTY Outlook Bar ── */
+  .nifty-bar {
+    background: linear-gradient(90deg, #121822 0%, #161b22 60%, #111a26 100%);
+    border-bottom: 1px solid var(--border);
+    padding: 10px 14px;
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .nifty-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+  .nifty-price { font-size: 1rem; font-weight: 800; color: var(--text); }
+  .nifty-pills { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; font-size: 0.72rem; color: var(--text2); }
+  .nifty-pills::-webkit-scrollbar { height: 2px; }
+  .nifty-pill {
+    background: var(--bg3); border: 1px solid var(--border);
+    border-radius: 6px; padding: 3px 8px; white-space: nowrap; flex-shrink: 0;
+  }
+  .nifty-pill strong { color: var(--text); }
+  .nifty-move {
+    background: rgba(88,166,255,0.06);
+    border: 1px solid rgba(88,166,255,0.28);
+    border-radius: 8px;
+    padding: 7px 10px;
+    font-size: 0.76rem;
+    line-height: 1.4;
+  }
+  .nifty-move-title { font-weight: 700; color: var(--blue); margin-bottom: 2px; }
+
+  /* ── Summary Bar ── */
+  .summary-bar {
+    display: flex; gap: 10px; flex-wrap: wrap;
+    padding: 8px 14px; background: var(--bg2);
+    border-bottom: 1px solid var(--border);
+    font-size: 0.76rem;
+  }
+  .summary-item { color: var(--text2); }
+  .summary-item strong { color: var(--text); }
+
+  /* ── Layout ── */
+  .layout { display: flex; min-height: calc(100vh - 200px); }
+
+  /* ── Sidebar ── */
+  .sidebar {
+    width: 340px; min-width: 280px;
+    background: var(--bg2);
+    border-right: 1px solid var(--border);
+    display: flex; flex-direction: column;
+    max-height: calc(100vh - 180px);
+  }
+  .sidebar-tabs {
+    display: grid; grid-template-columns: repeat(4, 1fr);
+    border-bottom: 1px solid var(--border);
+  }
+  .tab-btn {
+    padding: 11px 4px; font-size: 0.74rem; font-weight: 700;
+    background: none; border: none; color: var(--text2); cursor: pointer;
+    border-bottom: 2px solid transparent; text-align: center; white-space: nowrap;
+  }
+  .tab-btn.active { color: var(--text); border-bottom-color: var(--blue); }
+
+  .stock-list { flex: 1; overflow-y: auto; }
+  .stock-item {
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--border);
+    cursor: pointer;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .stock-item:hover, .stock-item:active { background: var(--bg3); }
+  .stock-item.selected { background: var(--bg3); border-left: 3px solid var(--blue); }
+  .stock-symbol { font-weight: 700; font-size: 0.92rem; }
+  .stock-rs-val { font-size: 0.76rem; color: var(--text2); }
+  .signal-pill { font-size: 0.66rem; font-weight: 700; padding: 3px 8px; border-radius: 10px; white-space: nowrap; }
+  .pill-bull { background: var(--green-dim); color: var(--green); }
+  .pill-bear { background: var(--red-dim); color: var(--red); }
+  .pill-none { background: var(--bg3); color: var(--text2); }
+  .sparkline-canvas { width: 64px !important; height: 28px !important; }
+
+  /* ── Main Detail Panel ── */
+  .main { flex: 1; overflow: auto; padding: 16px; }
+  .empty-state {
+    display: flex; flex-direction: column; align-items: center;
+    justify-content: center; min-height: 320px; color: var(--text2);
+    text-align: center; gap: 10px; padding: 20px;
+  }
+  #stock-detail { display: none; }
+
+  .mobile-back-bar {
+    display: none;
+    margin-bottom: 12px;
+  }
+
+  .detail-header { margin-bottom: 14px; }
+  .detail-symbol { font-size: 1.55rem; font-weight: 800; }
+  .detail-price { font-size: 1rem; color: var(--text2); margin-top: 2px; }
+
+  .sizing-box {
+    margin-top: 10px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center;
+    background: var(--bg2); border: 1px solid var(--border); padding: 10px; border-radius: 10px;
+  }
+  .sizing-field { display: flex; flex-direction: column; gap: 2px; }
+  .sizing-field label { font-size: 0.66rem; color: var(--text2); text-transform: uppercase; }
+  .sizing-field input {
+    height: 34px; background: var(--bg3); color: var(--text); border: 1px solid var(--border);
+    border-radius: 6px; padding: 0 7px; font-size: 0.82rem;
+  }
+
+  .metrics-grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(135px, 1fr));
+    gap: 8px; margin-bottom: 14px;
+  }
+  .metric-card {
+    background: var(--bg2); border: 1px solid var(--border);
+    border-radius: 10px; padding: 10px 12px;
+  }
+  .metric-label { font-size: 0.68rem; color: var(--text2); text-transform: uppercase; letter-spacing: .4px; }
+  .metric-value { font-size: 1.02rem; font-weight: 700; margin-top: 3px; }
+  .metric-green { color: var(--green); }
+  .metric-red { color: var(--red); }
+
+  .ta-card, .chart-card {
+    background: var(--bg2); border: 1px solid var(--border);
+    border-radius: 10px; padding: 14px; margin-bottom: 14px;
+  }
+  .ta-header {
+    display: flex; align-items: center; justify-content: space-between;
+    flex-wrap: wrap; gap: 8px; margin-bottom: 12px;
+    border-bottom: 1px solid var(--border); padding-bottom: 8px;
+  }
+  .ta-title, .chart-title {
+    font-size: 0.8rem; font-weight: 700; color: var(--text2);
+    text-transform: uppercase; letter-spacing: .5px;
+  }
+  .ta-rating { font-size: 0.74rem; font-weight: 800; padding: 4px 10px; border-radius: 20px; }
+  .rating-buy { background: var(--green-dim); color: var(--green); border: 1px solid var(--green); }
+  .rating-sell { background: var(--red-dim); color: var(--red); border: 1px solid var(--red); }
+  .rating-hold { background: #2d230a; color: var(--yellow); border: 1px solid var(--yellow); }
+
+  .ta-trade-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 12px; }
+  .ta-box { background: var(--bg3); border: 1px solid var(--border); border-radius: 8px; padding: 9px 10px; }
+  .ta-box.sl { border-color: rgba(248,81,73,0.5); }
+  .ta-box.t1, .ta-box.t2 { border-color: rgba(63,185,80,0.5); }
+  .ta-box-label { font-size: 0.66rem; color: var(--text2); text-transform: uppercase; }
+  .ta-box-val { font-size: 1.05rem; font-weight: 800; margin-top: 2px; }
+  .ta-box-sub { font-size: 0.68rem; color: var(--text2); margin-top: 2px; }
+
+  .ta-ind-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(135px, 1fr)); gap: 8px; margin-bottom: 10px; }
+  .ta-ind { background: var(--bg); border: 1px solid var(--border); border-radius: 6px; padding: 8px 10px; }
+  .ta-ind-k { font-size: 0.65rem; color: var(--text2); text-transform: uppercase; }
+  .ta-ind-v { font-size: 0.82rem; font-weight: 700; margin-top: 2px; }
+
+  .ta-bullets { list-style: none; display: flex; flex-direction: column; gap: 6px; font-size: 0.8rem; line-height: 1.45; }
+  .ta-bullets li::before { content: "• "; color: var(--blue); font-weight: bold; }
+
+  .crossover-alert {
+    border: 1px solid var(--blue); border-radius: 10px;
+    padding: 12px 14px; margin-bottom: 14px; font-size: 0.84rem;
+  }
+  .crossover-alert.bull { background: linear-gradient(135deg, #0a2010, #0d2149); border-color: var(--green); }
+  .crossover-alert.bear { background: linear-gradient(135deg, #2d0d0d, #1a0d2d); border-color: var(--red); }
+
+  .tv-link {
+    display: inline-flex; align-items: center; gap: 5px; min-height: 36px;
+    color: var(--blue); font-size: 0.8rem; text-decoration: none;
+    padding: 5px 10px; border: 1px solid var(--border); border-radius: 7px;
+  }
+  .no-results { padding: 30px; text-align: center; color: var(--text2); font-size: 0.88rem; }
+  .loading-spinner {
+    display: inline-block; width: 14px; height: 14px;
+    border: 2px solid var(--border); border-top-color: var(--blue);
+    border-radius: 50%; animation: spin 0.7s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ── Mobile Responsive Overrides (<= 768px) ── */
+  @media (max-width: 768px) {
+    .mobile-only { display: inline-flex; }
+    .desktop-only { display: none !important; }
+    .controls { display: none; }
+    .controls.open { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    .ctrl-group { min-width: 0; }
+    .layout { display: block; min-height: auto; }
+    .sidebar { width: 100%; max-height: none; border-right: none; min-height: 55vh; }
+    .main { display: none; padding: 12px; }
+    body.mobile-detail-active .sidebar { display: none; }
+    body.mobile-detail-active .main { display: block; }
+    .mobile-back-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .ta-trade-grid { grid-template-columns: repeat(2, 1fr); }
+    .metrics-grid { grid-template-columns: repeat(2, 1fr); }
+    .ta-ind-grid { grid-template-columns: repeat(2, 1fr); }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🔬 NSE <span>RS</span></h1>
+  <div class="search-row">
+    <input type="text" id="home-symbol-search" list="nse-symbol-datalist" placeholder="🔍 Search symbol (TCS, ITC)…"
+      onkeydown="if(event.key==='Enter') searchAndOpenStock()" />
+    <datalist id="nse-symbol-datalist"></datalist>
+    <button class="btn btn-outline" onclick="searchAndOpenStock()">Go</button>
+  </div>
+  <a href="paper_trading.html" class="btn btn-outline" style="padding:6px 10px; font-size:0.8rem;">📊 Paper</a>
+</header>
+
+<!-- Primary Mobile-Friendly Action Strip -->
+<div class="action-strip">
+  <button class="btn btn-primary" id="scan-btn" onclick="startScan()" style="flex:1; min-width:120px;">▶ Run Screen</button>
+  <button class="btn btn-outline" onclick="loadResults()">🔄 Refresh</button>
+  <button class="btn btn-outline" onclick="exportScreenedCSV()">⬇ CSV</button>
+  <button class="btn btn-outline mobile-only" id="toggle-filters-btn" onclick="toggleMobileFilters()">⚙️ Filters</button>
+  <span class="badge badge-green desktop-only" id="bull-count">↑ 0 Bull</span>
+  <span class="badge badge-red desktop-only" id="bear-count">↓ 0 Bear</span>
+  <span style="font-size:0.72rem; color:var(--text2); margin-left:auto;" id="last-updated-label"></span>
+</div>
+
+<!-- Filter Controls (Collapsible on Mobile) -->
+<div class="controls" id="controls-panel">
+  <div class="ctrl-group">
+    <label>Universe</label>
+    <select id="universe-select" onchange="onUniverseChange()">
+      <option value="nifty500" selected>Nifty 500 + 52W High</option>
+      <option value="52w_high">52-Week High (Daily)</option>
+      <option value="all_nse">All NSE Listed (Daily)</option>
+      <option value="core">Core 189 + 52W High</option>
+    </select>
+  </div>
+  <div class="ctrl-group">
+    <label>NSE 500 Sector</label>
+    <select id="sector-select" onchange="onSectorChange()">
+      <option value="ALL" selected>All Sectors</option>
+    </select>
+  </div>
+  <div class="ctrl-group">
+    <label>Filter</label>
+    <select id="filter-select">
+      <option value="BOTH">Both Crosses</option>
+      <option value="BULLISH_CROSS">🟢 Bullish Only</option>
+      <option value="BEARISH_CROSS">🔴 Bearish Only</option>
+      <option value="ALL">All Stocks</option>
+    </select>
+  </div>
+  <div class="ctrl-group">
+    <label>RS Period</label>
+    <input type="number" id="rs-period" value="55" min="5" max="300" />
+  </div>
+  <div class="ctrl-group">
+    <label>MA Period</label>
+    <input type="number" id="ma-period" value="50" min="5" max="200" />
+  </div>
+  <div class="ctrl-group">
+    <label>Cross Bars</label>
+    <input type="number" id="lookback-bars" value="5" min="1" max="10" />
+  </div>
+  <div class="ctrl-group">
+    <label>Data</label>
+    <select id="period-select">
+      <option value="1y">1 Year</option>
+      <option value="2y" selected>2 Years</option>
+      <option value="3y">3 Years</option>
+    </select>
+  </div>
+  <div class="ctrl-group" style="justify-content:center;">
+    <label>RS MA Line</label>
+    <label style="display:flex;align-items:center;gap:6px;cursor:pointer;height:36px;text-transform:none;font-size:0.82rem;color:var(--text);">
+      <input type="checkbox" id="show-ma" style="accent-color:var(--blue);width:16px;height:16px;" />
+      Show MA
+    </label>
+  </div>
+</div>
+
+<!-- Progress -->
+<div id="progress-bar-wrap">
+  <div class="progress-track"><div class="progress-fill" id="progress-fill" style="width:0%"></div></div>
+  <div id="progress-label">Initializing…</div>
+</div>
+
+<!-- Summary Bar -->
+<div class="summary-bar" id="summary-bar" style="display:none">
+  <span class="summary-item">Scanned: <strong id="s-total">0</strong></span>
+  <span class="summary-item">🟢 Bull: <strong id="s-bull" style="color:var(--green)">0</strong></span>
+  <span class="summary-item">🔴 Bear: <strong id="s-bear" style="color:var(--red)">0</strong></span>
+  <span class="summary-item">Just ↑: <strong id="s-just-bull" style="color:var(--green)">0</strong></span>
+  <span class="summary-item">Just ↓: <strong id="s-just-bear" style="color:var(--red)">0</strong></span>
+</div>
+
+<!-- NIFTY 50 Trend & Next Move Outlook -->
+<div class="nifty-bar" id="nifty-outlook-bar">
+  <div class="nifty-top">
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+      <span style="font-size:0.72rem;color:var(--text2);text-transform:uppercase;">NIFTY 50:</span>
+      <span class="nifty-price" id="n-price">Loading…</span>
+      <span class="badge" id="n-trend-badge" style="background:var(--bg3);color:var(--text2);">—</span>
+    </div>
+  </div>
+  <div class="nifty-pills" id="n-pills"></div>
+  <div class="nifty-move">
+    <div class="nifty-move-title" id="n-move-title">Next NIFTY Move (Technical + Fundamental)</div>
+    <div id="n-move-desc" style="color:var(--text);">Fetching NIFTY 50 technicals, valuation (P/E, P/B), and India VIX…</div>
+  </div>
+</div>
+
+<!-- Main Layout -->
+<div class="layout">
+  <!-- Sidebar: Stock List -->
+  <div class="sidebar">
+    <div class="sidebar-tabs">
+      <button class="tab-btn active" id="tab-just_crossed" onclick="setTab('just_crossed')">⚡ Just (0)</button>
+      <button class="tab-btn" id="tab-bullish" onclick="setTab('bullish')">🟢 Bull (0)</button>
+      <button class="tab-btn" id="tab-bearish" onclick="setTab('bearish')">🔴 Bear (0)</button>
+      <button class="tab-btn" id="tab-all" onclick="setTab('all')">All (0)</button>
+    </div>
+    <div style="display:flex; gap:6px; padding:8px 10px; border-bottom:1px solid var(--border); background:var(--bg2);">
+      <input type="text" id="sidebar-search" placeholder="🔍 Filter list…" oninput="renderList(allResults)"
+        style="flex:1; min-width:0; height:36px; background:var(--bg3); color:var(--text); border:1px solid var(--border); border-radius:6px; padding:0 8px; font-size:0.84rem;" />
+      <select id="sidebar-sort" onchange="renderList(allResults)"
+        style="height:36px; background:var(--bg3); color:var(--text); border:1px solid var(--border); border-radius:6px; padding:0 6px; font-size:0.78rem;">
+        <option value="default">Sort: Signal</option>
+        <option value="rs_desc">RS High → Low</option>
+        <option value="rs_asc">RS Low → High</option>
+        <option value="alpha">Symbol A–Z</option>
+        <option value="price_desc">Price High → Low</option>
+      </select>
+    </div>
+    <div class="stock-list" id="stock-list">
+      <div class="no-results">
+        <div style="font-size:2rem;">📊</div>
+        <div style="margin-top:8px;">Tap <strong>▶ Run Screen</strong> to scan NSE stocks</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main: Detail Panel -->
+  <div class="main">
+    <div class="mobile-back-bar">
+      <button class="btn btn-outline" onclick="closeMobileDetail()">← Back to Stocks</button>
+      <a href="paper_trading.html" class="btn btn-outline">📊 Paper Trading</a>
+    </div>
+
+    <div class="empty-state" id="empty-state">
+      <h2>Select a stock to view RS chart</h2>
+      <p style="font-size:0.85rem;">Run the screener or search any symbol at the top</p>
+    </div>
+
+    <div id="stock-detail">
+      <div class="detail-header">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+          <div>
+            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+              <div class="detail-symbol" id="d-symbol">—</div>
+              <div id="d-signal-badge"></div>
+            </div>
+            <div class="detail-price" id="d-price"></div>
+          </div>
+          <a id="d-tv-link" href="#" target="_blank" class="tv-link">📈 TradingView</a>
+        </div>
+
+        <div class="sizing-box">
+          <div class="sizing-field">
+            <label>Cap ₹</label>
+            <input type="number" id="pt-capital" value="100000" min="1000" step="5000" onchange="autoSizeQty()" style="width:86px;" />
+          </div>
+          <div class="sizing-field">
+            <label>Risk %</label>
+            <input type="number" id="pt-risk-pct" value="1" min="0.1" max="10" step="0.25" onchange="autoSizeQty()" style="width:54px;" />
+          </div>
+          <div class="sizing-field">
+            <label>Qty</label>
+            <input type="number" id="pt-qty" value="1" min="1" style="width:60px;font-weight:700;" />
+          </div>
+          <button class="btn btn-outline" onclick="autoSizeQty()" style="padding:6px 10px;">⚖️ Size</button>
+          <button class="btn btn-primary" id="pt-add-btn" onclick="addToPaperTrading()" style="flex:1; min-width:160px;">📝 Add to Paper Trading</button>
+          <span id="pt-add-status" style="font-size:0.78rem; color:var(--green); width:100%;"></span>
+        </div>
+      </div>
+
+      <div id="d-alert" class="crossover-alert" style="display:none"></div>
+
+      <div class="metrics-grid">
+        <div class="metric-card"><div class="metric-label">Current RS</div><div class="metric-value" id="d-rs-current">—</div></div>
+        <div class="metric-card"><div class="metric-label">Prev RS</div><div class="metric-value" id="d-rs-prev">—</div></div>
+        <div class="metric-card"><div class="metric-label">RS vs Zero</div><div class="metric-value" id="d-rs-side">—</div></div>
+        <div class="metric-card"><div class="metric-label">MA Trend</div><div class="metric-value" id="d-ma-trend">—</div></div>
+        <div class="metric-card"><div class="metric-label">Price Confirm</div><div class="metric-value" id="d-price-confirm">—</div></div>
+        <div class="metric-card"><div class="metric-label">RS MA</div><div class="metric-value" id="d-rs-ma">—</div></div>
+      </div>
+
+      <div class="ta-card" id="ta-card" style="display:none">
+        <div class="ta-header">
+          <div class="ta-title">🎯 Technical Analyst Trade Plan</div>
+          <div id="ta-rating-badge"></div>
+        </div>
+        <div class="ta-trade-grid">
+          <div class="ta-box"><div class="ta-box-label">Entry (CMP)</div><div class="ta-box-val" id="ta-entry">—</div><div class="ta-box-sub" id="ta-bias-sub">—</div></div>
+          <div class="ta-box sl"><div class="ta-box-label">Stop-Loss</div><div class="ta-box-val metric-red" id="ta-sl">—</div><div class="ta-box-sub" id="ta-sl-sub">—</div></div>
+          <div class="ta-box t1"><div class="ta-box-label">Target 1</div><div class="ta-box-val metric-green" id="ta-t1">—</div><div class="ta-box-sub" id="ta-t1-sub">—</div></div>
+          <div class="ta-box t2"><div class="ta-box-label">Target 2</div><div class="ta-box-val metric-green" id="ta-t2">—</div><div class="ta-box-sub" id="ta-t2-sub">—</div></div>
+        </div>
+        <div class="ta-ind-grid" id="ta-ind-grid"></div>
+        <ul class="ta-bullets" id="ta-bullets"></ul>
+      </div>
+
+      <div class="ta-card" id="bt-card" style="display:none">
+        <div class="ta-header">
+          <div class="ta-title">📈 Historical RS Backtest (20-Bar)</div>
+          <div id="bt-winrate-badge"></div>
+        </div>
+        <div class="ta-ind-grid" id="bt-stats-grid"></div>
+        <div id="bt-recent-wrap" style="overflow-x:auto; margin-top:8px;"></div>
+      </div>
+
+      <div class="chart-card">
+        <div class="chart-title">📉 Relative Strength vs NIFTY</div>
+        <canvas id="rs-chart" height="200"></canvas>
+      </div>
+
+      <div class="chart-card">
+        <div class="chart-title">📈 Stock Price History</div>
+        <canvas id="price-chart" height="160"></canvas>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const API = '/api';
+let allResults = [];
+let currentTab = 'just_crossed';
+let selectedSymbol = null;
+let currentStockDetail = null;
+let rsChart = null;
+let priceChart = null;
+let pollInterval = null;
+let sparklineCharts = {};
+let lastRenderedItems = [];
+
+function fmt(v, dec=4) {
+  if (v === null || v === undefined || isNaN(v)) return '—';
+  return Number(v).toFixed(dec);
+}
+function colorClass(v) {
+  if (!v && v !== 0) return '';
+  return v > 0 ? 'metric-green' : v < 0 ? 'metric-red' : '';
+}
+
+function toggleMobileFilters() {
+  const panel = document.getElementById('controls-panel');
+  panel.classList.toggle('open');
+}
+
+function openMobileDetail() {
+  document.body.classList.add('mobile-detail-active');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function closeMobileDetail() {
+  document.body.classList.remove('mobile-detail-active');
+}
+
+async function startScan() {
+  const btn = document.getElementById('scan-btn');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="loading-spinner"></span>Scanning…';
+  document.getElementById('progress-bar-wrap').style.display = 'block';
+  document.getElementById('summary-bar').style.display = 'none';
+
+  const body = {
+    length: parseInt(document.getElementById('rs-period').value),
+    ma_length: parseInt(document.getElementById('ma-period').value),
+    lookback_bars: parseInt(document.getElementById('lookback-bars').value),
+    period: document.getElementById('period-select').value,
+    universe: document.getElementById('universe-select').value,
+    sector: document.getElementById('sector-select').value,
+  };
+
+  try {
+    const res = await fetch(`${API}/scan/start`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    const data = await res.json();
+    if (data.status === 'started' || data.status === 'already_running') {
+      pollProgress();
+    }
+  } catch(e) {
+    alert('Could not connect to backend.');
+    btn.disabled = false;
+    btn.textContent = '▶ Run Screen';
+  }
+}
+
+function pollProgress() {
+  if (pollInterval) clearInterval(pollInterval);
+  pollInterval = setInterval(async () => {
+    try {
+      const res = await fetch(`${API}/scan/progress`);
+      const data = await res.json();
+      const pct = data.total > 0 ? Math.round(data.done / data.total * 100) : 0;
+      document.getElementById('progress-fill').style.width = pct + '%';
+      document.getElementById('progress-label').textContent = `Scanning ${data.done} / ${data.total} stocks… ${pct}%`;
+      if (!data.running) {
+        clearInterval(pollInterval);
+        document.getElementById('scan-btn').disabled = false;
+        document.getElementById('scan-btn').textContent = '▶ Run Screen';
+        document.getElementById('progress-bar-wrap').style.display = 'none';
+        loadResults();
+      }
+    } catch(e) {}
+  }, 800);
+}
+
+async function loadResults() {
+  try {
+    const allRes = await fetch(`${API}/scan/results?signal=ALL`);
+    const allData = await allRes.json();
+    allResults = allData.results || [];
+    updateSummary(allResults);
+    renderList(allResults);
+    if (allData.last_updated) {
+      const d = new Date(allData.last_updated);
+      document.getElementById('last-updated-label').textContent = d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    }
+  } catch(e) {}
+}
+
+function updateSummary(results) {
+  const bulls = results.filter(r => r.signal === 'BULLISH_CROSS' || r.just_crossed_above).length;
+  const bears = results.filter(r => r.signal === 'BEARISH_CROSS' || r.just_crossed_below).length;
+  const justBull = results.filter(r => r.just_crossed_above).length;
+  const justBear = results.filter(r => r.just_crossed_below).length;
+  const justTotal = justBull + justBear;
+
+  document.getElementById('s-total').textContent = results.length;
+  document.getElementById('s-bull').textContent = bulls;
+  document.getElementById('s-bear').textContent = bears;
+  document.getElementById('s-just-bull').textContent = justBull;
+  document.getElementById('s-just-bear').textContent = justBear;
+  document.getElementById('summary-bar').style.display = 'flex';
+  document.getElementById('bull-count').textContent = `↑ ${bulls} Bull`;
+  document.getElementById('bear-count').textContent = `↓ ${bears} Bear`;
+
+  document.getElementById('tab-just_crossed').textContent = `⚡ Just (${justTotal})`;
+  document.getElementById('tab-bullish').textContent = `🟢 Bull (${bulls})`;
+  document.getElementById('tab-bearish').textContent = `🔴 Bear (${bears})`;
+  document.getElementById('tab-all').textContent = `All (${results.length})`;
+}
+
+function setTab(tab) {
+  currentTab = tab;
+  ['just_crossed', 'bullish', 'bearish', 'all'].forEach(t => {
+    const el = document.getElementById(`tab-${t}`);
+    if (el) el.classList.toggle('active', t === tab);
+  });
+  renderList(allResults);
+}
+
+function renderList(results) {
+  const filter = document.getElementById('filter-select').value;
+  const search = (document.getElementById('sidebar-search')?.value || '').trim().toUpperCase();
+  const sortMode = document.getElementById('sidebar-sort')?.value || 'default';
+  let items = results;
+
+  if (currentTab === 'just_crossed') {
+    items = results.filter(r => r.just_crossed_above || r.just_crossed_below);
+    if (filter === 'BULLISH_CROSS') items = items.filter(r => r.just_crossed_above);
+    else if (filter === 'BEARISH_CROSS') items = items.filter(r => r.just_crossed_below);
+  } else if (currentTab === 'bullish') {
+    items = results.filter(r => r.signal === 'BULLISH_CROSS' || r.just_crossed_above);
+  } else if (currentTab === 'bearish') {
+    items = results.filter(r => r.signal === 'BEARISH_CROSS' || r.just_crossed_below);
+  } else if (currentTab === 'all') {
+    if (filter === 'BULLISH_CROSS') items = results.filter(r => r.signal === 'BULLISH_CROSS' || r.just_crossed_above);
+    else if (filter === 'BEARISH_CROSS') items = results.filter(r => r.signal === 'BEARISH_CROSS' || r.just_crossed_below);
+    else if (filter === 'BOTH') items = results.filter(r => r.status === 'OK');
+  }
+
+  if (search) items = items.filter(r => (r.symbol || '').toUpperCase().includes(search));
+  items = [...items];
+  if (sortMode === 'rs_desc') items.sort((a, b) => (b.current_rs ?? -999) - (a.current_rs ?? -999));
+  else if (sortMode === 'rs_asc') items.sort((a, b) => (a.current_rs ?? 999) - (b.current_rs ?? 999));
+  else if (sortMode === 'alpha') items.sort((a, b) => (a.symbol || '').localeCompare(b.symbol || ''));
+  else if (sortMode === 'price_desc') items.sort((a, b) => (b.last_close ?? 0) - (a.last_close ?? 0));
+
+  lastRenderedItems = items;
+  const list = document.getElementById('stock-list');
+  if (!items.length) {
+    list.innerHTML = `<div class="no-results">No stocks match current filter.<br/><small>Try "All" tab or run the screen first.</small></div>`;
+    return;
+  }
+
+  list.innerHTML = '';
+  items.forEach(stock => {
+    const div = document.createElement('div');
+    div.className = `stock-item${selectedSymbol === stock.symbol ? ' selected' : ''}`;
+    div.onclick = () => loadStockDetail(stock.symbol);
+
+    const signalClass = stock.signal === 'BULLISH_CROSS' || stock.just_crossed_above ? 'pill-bull'
+                      : stock.signal === 'BEARISH_CROSS' || stock.just_crossed_below ? 'pill-bear' : 'pill-none';
+    const signalText = stock.just_crossed_above ? '↑ JUST CROSSED'
+                      : stock.just_crossed_below ? '↓ JUST CROSSED'
+                      : stock.signal === 'BULLISH_CROSS' ? '↑ BULLISH'
+                      : stock.signal === 'BEARISH_CROSS' ? '↓ BEARISH' : 'NO SIGNAL';
+    const rsColor = (stock.current_rs || 0) > 0 ? 'var(--green)' : 'var(--red)';
+    const canvasId = `spark-${stock.symbol}`;
+
+    div.innerHTML = `
+      <div style="flex:1; min-width:0;">
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:6px;">
+          <div class="stock-symbol">${stock.symbol}</div>
+          <span class="signal-pill ${signalClass}">${signalText}</span>
+        </div>
+        <div style="display:flex; align-items:center; justify-content:space-between; margin-top:4px; gap:6px;">
+          <div class="stock-rs-val" style="color:${rsColor}">RS: ${fmt(stock.current_rs, 4)} | ₹${stock.last_close || '—'}</div>
+          <canvas id="${canvasId}" width="64" height="28" class="sparkline-canvas"></canvas>
+        </div>
+      </div>`;
+    list.appendChild(div);
+    requestAnimationFrame(() => drawSparkline(canvasId, stock.rs_history || [], stock.current_rs));
+  });
+}
+
+function drawSparkline(id, data, currentRs) {
+  const canvas = document.getElementById(id);
+  if (!canvas || !data.length) return;
+  if (sparklineCharts[id]) sparklineCharts[id].destroy();
+  const color = currentRs > 0 ? '#3fb950' : '#f85149';
+  sparklineCharts[id] = new Chart(canvas, {
+    type: 'line',
+    data: { labels: data.map((_, i) => i), datasets: [{ data, borderColor: color, borderWidth: 1.5, pointRadius: 0, fill: false, tension: 0.3 }] },
+    options: { responsive: false, animation: false, plugins: { legend: { display: false }, tooltip: { enabled: false } }, scales: { x: { display: false }, y: { display: false } } }
+  });
+}
+
+async function loadStockDetail(symbol) {
+  selectedSymbol = symbol;
+  renderList(allResults);
+  openMobileDetail();
+
+  document.getElementById('empty-state').style.display = 'none';
+  document.getElementById('stock-detail').style.display = 'block';
+  document.getElementById('d-symbol').textContent = symbol;
+  document.getElementById('d-price').textContent = 'Loading…';
+
+  const length = document.getElementById('rs-period').value;
+  const maLen = document.getElementById('ma-period').value;
+  const lookback = document.getElementById('lookback-bars').value;
+  const period = document.getElementById('period-select').value;
+
+  try {
+    const res = await fetch(`${API}/stock/${symbol}?length=${length}&ma_length=${maLen}&lookback_bars=${lookback}&period=${period}`);
+    const data = await res.json();
+    renderStockDetail(data);
+  } catch(e) {
+    document.getElementById('d-price').textContent = 'Error loading data';
+  }
+}
+
+function renderStockDetail(d) {
+  currentStockDetail = d;
+  document.getElementById('pt-add-status').textContent = '';
+  document.getElementById('d-symbol').textContent = d.symbol;
+  document.getElementById('d-price').textContent = `₹${d.last_close || '—'} · NSE`;
+  document.getElementById('d-tv-link').href = `https://www.tradingview.com/chart/dArRVsXU/?symbol=NSE%3A${d.symbol}`;
+
+  const isJustBull = d.just_crossed_above;
+  const isJustBear = d.just_crossed_below;
+  const isBull = d.signal === 'BULLISH_CROSS' || isJustBull;
+  const isBear = d.signal === 'BEARISH_CROSS' || isJustBear;
+
+  let badgeHtml = '';
+  if (isJustBull) badgeHtml = `<span class="badge badge-green">⚡ JUST CROSSED ↑</span>`;
+  else if (isJustBear) badgeHtml = `<span class="badge badge-red">⚡ JUST CROSSED ↓</span>`;
+  else if (isBull) badgeHtml = `<span class="badge badge-green">↑ BULLISH</span>`;
+  else if (isBear) badgeHtml = `<span class="badge badge-red">↓ BEARISH</span>`;
+  else badgeHtml = `<span class="badge" style="background:var(--bg3);color:var(--text2);">No Signal</span>`;
+  document.getElementById('d-signal-badge').innerHTML = badgeHtml;
+
+  const alertEl = document.getElementById('d-alert');
+  if (isBull || isBear) {
+    alertEl.style.display = 'block';
+    alertEl.className = `crossover-alert ${isBull ? 'bull' : 'bear'}`;
+    alertEl.innerHTML = isJustBull
+      ? `⚡ <strong>${d.symbol}</strong> RS just crossed <strong style="color:var(--green)">ABOVE zero</strong> vs NIFTY.`
+      : isJustBear
+      ? `⚡ <strong>${d.symbol}</strong> RS just crossed <strong style="color:var(--red)">BELOW zero</strong> vs NIFTY.`
+      : isBull
+      ? `📈 <strong>${d.symbol}</strong> RS crossed <strong style="color:var(--green)">above zero</strong> in last ${document.getElementById('lookback-bars').value} bars.`
+      : `📉 <strong>${d.symbol}</strong> RS crossed <strong style="color:var(--red)">below zero</strong> in last ${document.getElementById('lookback-bars').value} bars.`;
+  } else {
+    alertEl.style.display = 'none';
+  }
+
+  const rsEl = document.getElementById('d-rs-current');
+  rsEl.textContent = fmt(d.current_rs, 5);
+  rsEl.className = `metric-value ${colorClass(d.current_rs)}`;
+
+  const prevEl = document.getElementById('d-rs-prev');
+  prevEl.textContent = fmt(d.prev_rs, 5);
+  prevEl.className = `metric-value ${colorClass(d.prev_rs)}`;
+
+  const sideEl = document.getElementById('d-rs-side');
+  sideEl.textContent = (d.current_rs || 0) > 0 ? '▲ Above 0' : '▼ Below 0';
+  sideEl.className = `metric-value ${(d.current_rs || 0) > 0 ? 'metric-green' : 'metric-red'}`;
+
+  const maEl = document.getElementById('d-ma-trend');
+  maEl.textContent = d.ma_rising ? '↑ Rising' : d.ma_falling ? '↓ Falling' : '→ Flat';
+  maEl.className = `metric-value ${d.ma_rising ? 'metric-green' : d.ma_falling ? 'metric-red' : ''}`;
+
+  const pcEl = document.getElementById('d-price-confirm');
+  pcEl.textContent = d.price_confirmation_bullish ? '✓ Bullish' : d.price_confirmation_bearish ? '✗ Bearish' : '—';
+  pcEl.className = `metric-value ${d.price_confirmation_bullish ? 'metric-green' : d.price_confirmation_bearish ? 'metric-red' : ''}`;
+
+  const rsMaEl = document.getElementById('d-rs-ma');
+  rsMaEl.textContent = fmt(d.rs_ma_current, 5);
+  rsMaEl.className = `metric-value ${colorClass(d.rs_ma_current)}`;
+
+  renderTechnicalAnalysis(d.technical_analysis, d.trendlyne_momentum);
+  renderBacktest(d.backtest);
+  autoSizeQty();
+
+  if (d.chart) {
+    drawRSChart(d.chart);
+    drawPriceChart(d.chart);
+  }
+}
+
+function renderTechnicalAnalysis(ta, tl) {
+  const card = document.getElementById('ta-card');
+  if (!ta) { card.style.display = 'none'; return; }
+  card.style.display = 'block';
+
+  const isBull = ta.bias === 'BULLISH';
+  const ratingClass = ta.rating.includes('BUY') ? 'rating-buy' : ta.rating.includes('SELL') ? 'rating-sell' : 'rating-hold';
+  document.getElementById('ta-rating-badge').innerHTML = `<span class="ta-rating ${ratingClass}">${ta.rating} (${ta.bias})</span>`;
+
+  document.getElementById('ta-entry').textContent = `₹${ta.entry}`;
+  document.getElementById('ta-bias-sub').textContent = isBull ? 'LONG' : 'SHORT';
+  document.getElementById('ta-sl').textContent = `₹${ta.stop_loss}`;
+  document.getElementById('ta-sl-sub').textContent = `Risk ${ta.risk_pct}%`;
+  document.getElementById('ta-t1').textContent = `₹${ta.target_1}`;
+  document.getElementById('ta-t1-sub').textContent = `+${ta.reward_1_pct}% (1:${ta.risk_reward_1})`;
+  document.getElementById('ta-t2').textContent = `₹${ta.target_2}`;
+  document.getElementById('ta-t2-sub').textContent = `+${ta.reward_2_pct}% (1:${ta.risk_reward_2})`;
+
+  const rsiColor = ta.rsi_14 >= 60 ? 'metric-green' : ta.rsi_14 <= 40 ? 'metric-red' : '';
+  const macdColor = ta.macd_bias === 'BULLISH' ? 'metric-green' : 'metric-red';
+  let tlHtml = `<div class="ta-ind"><div class="ta-ind-k">Trendlyne Mom.</div><div class="ta-ind-v">N/A</div></div>`;
+  if (tl) {
+    const tlColor = tl.color === 'positive' ? 'metric-green' : tl.color === 'negative' ? 'metric-red' : '';
+    const scoreTxt = tl.score !== null && tl.score !== undefined ? `${tl.score}/100` : 'N/A';
+    tlHtml = `<div class="ta-ind" style="border-color:rgba(88,166,255,0.4);"><div class="ta-ind-k">Trendlyne <a href="${tl.url}" target="_blank" style="color:var(--blue);text-decoration:none;">↗</a></div><div class="ta-ind-v ${tlColor}">${scoreTxt} (${tl.label || ''})</div></div>`;
+  }
+
+  document.getElementById('ta-ind-grid').innerHTML = `
+    ${tlHtml}
+    <div class="ta-ind"><div class="ta-ind-k">RSI (14)</div><div class="ta-ind-v ${rsiColor}">${ta.rsi_14}</div></div>
+    <div class="ta-ind"><div class="ta-ind-k">MACD</div><div class="ta-ind-v ${macdColor}">${ta.macd_bias} (${ta.macd_hist >= 0 ? '+' : ''}${ta.macd_hist})</div></div>
+    <div class="ta-ind"><div class="ta-ind-k">EMA20 / SMA50</div><div class="ta-ind-v">₹${ta.ema_20} / ₹${ta.sma_50}</div></div>
+    <div class="ta-ind"><div class="ta-ind-k">ATR (14)</div><div class="ta-ind-v">₹${ta.atr_14} (${ta.atr_pct}%)</div></div>
+    <div class="ta-ind"><div class="ta-ind-k">Volume Ratio</div><div class="ta-ind-v">${ta.vol_ratio}x Avg</div></div>
+    <div class="ta-ind"><div class="ta-ind-k">20D Sup / Res</div><div class="ta-ind-v">₹${ta.support_20d} / ₹${ta.resistance_20d}</div></div>
+    <div class="ta-ind"><div class="ta-ind-k">52W Low / High</div><div class="ta-ind-v">₹${ta.low_52w} / ₹${ta.high_52w}</div></div>
+  `;
+  document.getElementById('ta-bullets').innerHTML = (ta.summary_points || []).map(p => `<li>${p}</li>`).join('');
+}
+
+function renderBacktest(bt) {
+  const card = document.getElementById('bt-card');
+  if (!bt || !bt.total_trades) { card.style.display = 'none'; return; }
+  card.style.display = 'block';
+  const wrColor = bt.win_rate_pct >= 50 ? 'rating-buy' : 'rating-sell';
+  document.getElementById('bt-winrate-badge').innerHTML = `<span class="ta-rating ${wrColor}">Win: ${bt.win_rate_pct}% (${bt.wins}/${bt.total_trades})</span>`;
+  document.getElementById('bt-stats-grid').innerHTML = `
+    <div class="ta-ind"><div class="ta-ind-k">Crossovers</div><div class="ta-ind-v">${bt.total_trades}</div></div>
+    <div class="ta-ind"><div class="ta-ind-k">Avg 10D</div><div class="ta-ind-v ${bt.avg_return_10d_pct >= 0 ? 'metric-green' : 'metric-red'}">${bt.avg_return_10d_pct >= 0 ? '+' : ''}${bt.avg_return_10d_pct}%</div></div>
+    <div class="ta-ind"><div class="ta-ind-k">Avg 20D</div><div class="ta-ind-v ${bt.avg_return_20d_pct >= 0 ? 'metric-green' : 'metric-red'}">${bt.avg_return_20d_pct >= 0 ? '+' : ''}${bt.avg_return_20d_pct}%</div></div>
+    <div class="ta-ind"><div class="ta-ind-k">Max DD</div><div class="ta-ind-v metric-red">${bt.max_drawdown_pct}%</div></div>
+  `;
+  const rows = (bt.recent_trades || []).map(t => `
+    <tr style="border-bottom:1px solid var(--border);">
+      <td style="padding:5px 6px;">${t.date}</td>
+      <td style="padding:5px 6px;" class="${t.direction === 'BULLISH' ? 'metric-green' : 'metric-red'}">${t.direction}</td>
+      <td style="padding:5px 6px;">₹${t.entry_price}</td>
+      <td style="padding:5px 6px;" class="${t.ret_20d_pct >= 0 ? 'metric-green' : 'metric-red'}">${t.ret_20d_pct >= 0 ? '+' : ''}${t.ret_20d_pct}%</td>
+    </tr>`).join('');
+  document.getElementById('bt-recent-wrap').innerHTML = `
+    <table style="width:100%; border-collapse:collapse; font-size:0.75rem;">
+      <thead><tr style="color:var(--text2); border-bottom:1px solid var(--border); text-align:left;"><th style="padding:5px 6px;">Date</th><th style="padding:5px 6px;">Dir</th><th style="padding:5px 6px;">Entry</th><th style="padding:5px 6px;">20D Ret</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table>`;
+}
+
+function autoSizeQty() {
+  if (!currentStockDetail || !currentStockDetail.technical_analysis) return;
+  const cap = parseFloat(document.getElementById('pt-capital')?.value || '100000');
+  const riskPct = parseFloat(document.getElementById('pt-risk-pct')?.value || '1');
+  localStorage.setItem('rs_cap', String(cap));
+  localStorage.setItem('rs_risk_pct', String(riskPct));
+  const ta = currentStockDetail.technical_analysis;
+  const riskPerShare = Math.abs((ta.entry || 0) - (ta.stop_loss || 0));
+  if (riskPerShare > 0 && cap > 0 && riskPct > 0) {
+    document.getElementById('pt-qty').value = Math.max(1, Math.floor((cap * (riskPct / 100.0)) / riskPerShare));
+  }
+}
+
+function exportScreenedCSV() {
+  const rows = lastRenderedItems.length ? lastRenderedItems : allResults;
+  if (!rows.length) { alert('No screened stocks to export yet.'); return; }
+  const headers = ['Symbol', 'Signal', 'JustCrossedAbove', 'JustCrossedBelow', 'CurrentRS', 'PrevRS', 'LastClose'];
+  const csvLines = [headers.join(',')];
+  rows.forEach(r => csvLines.push([r.symbol, r.signal, Boolean(r.just_crossed_above), Boolean(r.just_crossed_below), r.current_rs ?? '', r.prev_rs ?? '', r.last_close ?? ''].join(',')));
+  const blob = new Blob([csvLines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = `nse_rs_mobile_${currentTab}_${new Date().toISOString().slice(0, 10)}.csv`;
+  a.click(); URL.revokeObjectURL(url);
+}
+
+function drawRSChart(chart) {
+  if (rsChart) rsChart.destroy();
+  const showMA = document.getElementById('show-ma').checked;
+  const bubbleData = chart.rs_values.map((v, i) => ((chart.price_bull_flags?.[i] || chart.price_bear_flags?.[i]) ? v : null));
+  const bubbleColors = chart.rs_values.map((v, i) => chart.price_bull_flags?.[i] ? 'rgba(63,185,80,0.55)' : chart.price_bear_flags?.[i] ? 'rgba(248,81,73,0.55)' : 'transparent');
+  const datasets = [
+    {
+      label: 'RS', data: chart.rs_values, borderColor: '#3fb950',
+      segment: { borderColor: ctx => ctx.p1.parsed.y >= 0 ? '#3fb950' : '#f85149' },
+      borderWidth: 2, pointRadius: 0,
+      fill: { target: { value: 0 }, above: 'rgba(63,185,80,0.13)', below: 'rgba(248,81,73,0.13)' },
+      tension: 0.2, order: 2,
+    },
+    {
+      label: 'Price Confirm', data: bubbleData, type: 'scatter',
+      pointRadius: ctx => bubbleData[ctx.dataIndex] !== null ? 5 : 0,
+      pointBackgroundColor: bubbleColors, pointBorderColor: 'transparent', showLine: false, fill: false, order: 1,
+    }
+  ];
+  if (showMA) datasets.push({ label: 'RS MA', data: chart.rs_ma_values, borderColor: '#58a6ff', borderWidth: 1.5, pointRadius: 0, fill: false, tension: 0.3, borderDash: [4, 3], order: 3 });
+
+  const ctx = document.getElementById('rs-chart').getContext('2d');
+  rsChart = new Chart(ctx, {
+    type: 'line', data: { labels: chart.rs_dates, datasets },
+    options: {
+      responsive: true, interaction: { intersect: false, mode: 'index' },
+      plugins: {
+        legend: { labels: { color: '#8b949e', font: { size: 10 }, filter: item => item.text !== 'Price Confirm' || bubbleData.some(v => v !== null) } },
+        annotation: { annotations: { zeroLine: { type: 'line', yMin: 0, yMax: 0, borderColor: '#d29922', borderWidth: 2, borderDash: [5, 3] } } },
+      },
+      scales: { x: { ticks: { color: '#8b949e', maxTicksLimit: 6, font: { size: 9 } }, grid: { color: '#21262d' } }, y: { ticks: { color: '#8b949e', font: { size: 9 } }, grid: { color: '#21262d' } } }
+    }
+  });
+}
+
+function drawPriceChart(chart) {
+  if (priceChart) priceChart.destroy();
+  const ctx = document.getElementById('price-chart').getContext('2d');
+  priceChart = new Chart(ctx, {
+    type: 'line',
+    data: { labels: chart.price_dates, datasets: [{ label: 'Close (₹)', data: chart.prices, borderColor: '#58a6ff', borderWidth: 1.5, pointRadius: 0, fill: { target: 'origin', above: 'rgba(88,166,255,0.08)' }, tension: 0.2 }] },
+    options: { responsive: true, plugins: { legend: { labels: { color: '#8b949e', font: { size: 10 } } } }, scales: { x: { ticks: { color: '#8b949e', maxTicksLimit: 6, font: { size: 9 } }, grid: { color: '#21262d' } }, y: { ticks: { color: '#8b949e', font: { size: 9 } }, grid: { color: '#21262d' } } } }
+  });
+}
+
+document.getElementById('filter-select').addEventListener('change', loadResults);
+
+async function addToPaperTrading() {
+  if (!currentStockDetail) return;
+  const btn = document.getElementById('pt-add-btn');
+  const statusEl = document.getElementById('pt-add-status');
+  const qty = parseInt(document.getElementById('pt-qty').value) || 1;
+  const ta = currentStockDetail.technical_analysis || {};
+  btn.disabled = true; statusEl.textContent = 'Adding…';
+  try {
+    const res = await fetch(`${API}/paper_trades/add`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ symbol: currentStockDetail.symbol, qty, bought_price: ta.entry || currentStockDetail.last_close, target_1: ta.target_1 ?? null, target_2: ta.target_2 ?? null, stop_loss: ta.stop_loss ?? null, bias: ta.bias || 'BULLISH', rating: ta.rating || 'BUY' }),
+    });
+    const data = await res.json();
+    if (res.ok && data.status === 'added') {
+      statusEl.style.color = 'var(--green)';
+      statusEl.innerHTML = `✓ Added ${data.trade.symbol} @ ₹${data.trade.bought_price} (<a href="paper_trading.html" style="color:var(--blue);">Open Paper Trading</a>)`;
+    } else {
+      statusEl.style.color = 'var(--red)'; statusEl.textContent = data.error || 'Failed';
+    }
+  } catch (e) { statusEl.style.color = 'var(--red)'; statusEl.textContent = 'Server error'; }
+  finally { btn.disabled = false; }
+}
+
+async function loadNiftyOutlook() {
+  try {
+    const r = await fetch(`${API}/nifty_outlook`);
+    if (!r.ok) return;
+    const n = await r.json();
+    const chgSign = n.change_pct >= 0 ? '+' : '';
+    const chgColor = n.change_pct >= 0 ? 'var(--green)' : 'var(--red)';
+    document.getElementById('n-price').innerHTML = `${n.last_close} <span style="font-size:0.78rem;color:${chgColor};">(${chgSign}${n.change_pct}%)</span>`;
+    const badge = document.getElementById('n-trend-badge');
+    badge.className = n.trend === 'BULLISH' ? 'badge badge-green' : n.trend === 'BEARISH' ? 'badge badge-red' : 'badge badge-blue';
+    badge.textContent = n.trend === 'BULLISH' ? '▲ BULLISH' : n.trend === 'BEARISH' ? '▼ BEARISH' : '◆ RANGE';
+    const pills = [
+      `<span class="nifty-pill">RSI: <strong>${n.rsi_14}</strong></span>`,
+      `<span class="nifty-pill">MACD: <strong>${n.macd_bias}</strong></span>`,
+      `<span class="nifty-pill">S/R: <strong>${n.support_20d}/${n.resistance_20d}</strong></span>`,
+    ];
+    if (n.pe !== null) pills.push(`<span class="nifty-pill">P/E: <strong>${n.pe}</strong></span>`);
+    if (n.vix !== null) pills.push(`<span class="nifty-pill">VIX: <strong>${n.vix}</strong></span>`);
+    if (n.advances !== null) pills.push(`<span class="nifty-pill">A/D: <strong>${n.advances}/${n.declines}</strong></span>`);
+    document.getElementById('n-pills').innerHTML = pills.join('');
+    document.getElementById('n-move-title').textContent = `Next NIFTY Move: ${n.next_move_title}`;
+    document.getElementById('n-move-desc').textContent = n.next_move_desc;
+  } catch(e) {}
+}
+
+async function loadNifty500Sectors() {
+  try {
+    const r = await fetch(`${API}/nifty500_sectors`);
+    if (!r.ok) return;
+    const d = await r.json();
+    const sel = document.getElementById('sector-select');
+    sel.innerHTML = `<option value="ALL">All Sectors</option>`;
+    (d.sectors || []).forEach(s => {
+      const opt = document.createElement('option');
+      opt.value = s.name; opt.textContent = `${s.name} (${s.count})`;
+      sel.appendChild(opt);
+    });
+  } catch (e) {}
+}
+
+async function loadAllSymbolAutocomplete() {
+  try {
+    const r = await fetch(`${API}/nifty_stocks_list?universe=all_nse`);
+    if (!r.ok) return;
+    const d = await r.json();
+    document.getElementById('nse-symbol-datalist').innerHTML = (d.stocks || []).map(sym => `<option value="${sym}">`).join('');
+  } catch (e) {}
+}
+
+function onUniverseChange() {
+  if (document.getElementById('universe-select').value !== 'nifty500') document.getElementById('sector-select').value = 'ALL';
+}
+function onSectorChange() {
+  if (document.getElementById('sector-select').value !== 'ALL') document.getElementById('universe-select').value = 'nifty500';
+}
+function searchAndOpenStock() {
+  const inp = document.getElementById('home-symbol-search');
+  const raw = (inp?.value || '').trim().toUpperCase().replace(/\.NS$/, '');
+  if (!raw) return;
+  const sideSearch = document.getElementById('sidebar-search');
+  if (sideSearch) { sideSearch.value = raw; renderList(allResults); }
+  loadStockDetail(raw);
+}
+
+window.onload = async () => {
+  const savedCap = localStorage.getItem('rs_cap');
+  const savedRisk = localStorage.getItem('rs_risk_pct');
+  if (savedCap) document.getElementById('pt-capital').value = savedCap;
+  if (savedRisk) document.getElementById('pt-risk-pct').value = savedRisk;
+  try {
+    const r = await fetch(`${API}/health`);
+    if (r.ok) {
+      loadNiftyOutlook();
+      loadNifty500Sectors();
+      loadAllSymbolAutocomplete();
+      await loadResults();
+    }
+  } catch(e) {}
+};
+</script>
+</body>
+</html>

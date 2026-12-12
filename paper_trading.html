@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<meta name="theme-color" content="#0d1117" />
+<meta name="mobile-web-app-capable" content="yes" />
+<title>Paper Trading — NSE RS Mobile</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+  :root {
+    --bg: #0d1117; --bg2: #161b22; --bg3: #21262d; --border: #30363d;
+    --text: #e6edf3; --text2: #8b949e;
+    --green: #3fb950; --green-dim: #1a3626;
+    --red: #f85149; --red-dim: #3d1a19;
+    --blue: #58a6ff; --yellow: #d29922; --accent: #238636;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body { background: var(--bg); color: var(--text); font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; min-height: 100vh; display: flex; flex-direction: column; }
+
+  header {
+    position: sticky; top: 0; z-index: 40;
+    background: var(--bg2); border-bottom: 1px solid var(--border);
+    padding: 12px 14px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  }
+  header h1 { font-size: 1.05rem; font-weight: 800; }
+  header h1 span { color: var(--blue); }
+
+  .badge { font-size: 0.7rem; padding: 3px 8px; border-radius: 20px; font-weight: 600; white-space: nowrap; }
+  .badge-green { background: var(--green-dim); color: var(--green); border: 1px solid var(--green); }
+  .badge-red { background: var(--red-dim); color: var(--red); border: 1px solid var(--red); }
+  .badge-blue { background: #0d2149; color: var(--blue); border: 1px solid var(--blue); }
+  .badge-yellow { background: #2d230a; color: var(--yellow); border: 1px solid var(--yellow); }
+
+  .btn {
+    min-height: 38px; padding: 7px 12px; border-radius: 8px; border: none;
+    font-weight: 600; font-size: 0.8rem; cursor: pointer; text-decoration: none;
+    display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+  }
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-outline { background: transparent; color: var(--blue); border: 1px solid var(--blue); }
+  .btn-danger { background: var(--red-dim); color: var(--red); border: 1px solid var(--red); }
+  .btn-exit { background: #2d230a; color: var(--yellow); border: 1px solid var(--yellow); }
+  .btn-partial { background: #0d2149; color: var(--blue); border: 1px solid var(--blue); }
+
+  .toolbar {
+    background: var(--bg2); border-bottom: 1px solid var(--border);
+    padding: 10px 14px; display: flex; flex-direction: column; gap: 8px;
+  }
+  .toolbar-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .chk-label { display: flex; align-items: center; gap: 5px; font-size: 0.78rem; color: var(--text2); cursor: pointer; }
+  .chk-label input { accent-color: var(--blue); width: 15px; height: 15px; }
+
+  .analytics-bar {
+    display: grid; grid-template-columns: repeat(4, 1fr);
+    gap: 8px; padding: 12px 14px 0;
+  }
+  .stat-card { background: var(--bg2); border: 1px solid var(--border); border-radius: 8px; padding: 9px 10px; }
+  .stat-k { font-size: 0.65rem; color: var(--text2); text-transform: uppercase; }
+  .stat-v { font-size: 0.98rem; font-weight: 800; margin-top: 2px; }
+
+  .container { flex: 1; padding: 12px 14px 20px; }
+  .equity-card { background: var(--bg2); border: 1px solid var(--border); border-radius: 10px; padding: 12px; margin-top: 14px; display: none; }
+  .equity-title { font-size: 0.74rem; font-weight: 700; color: var(--text2); text-transform: uppercase; margin-bottom: 8px; }
+
+  /* Desktop Table */
+  .table-scroll { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; background: var(--bg2); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; font-size: 0.82rem; }
+  th, td { padding: 10px; text-align: left; border-bottom: 1px solid var(--border); white-space: nowrap; }
+  th { background: var(--bg3); color: var(--text2); font-size: 0.7rem; text-transform: uppercase; }
+
+  /* Mobile Trade Cards */
+  .mobile-cards { display: none; flex-direction: column; gap: 10px; }
+  .trade-card { background: var(--bg2); border: 1px solid var(--border); border-radius: 10px; padding: 12px; }
+  .tc-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; border-bottom: 1px solid var(--border); padding-bottom: 8px; margin-bottom: 8px; }
+  .tc-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; font-size: 0.8rem; margin-bottom: 10px; }
+  .tc-k { font-size: 0.66rem; color: var(--text2); text-transform: uppercase; }
+  .tc-v { font-weight: 700; margin-top: 1px; }
+  .tc-actions { display: flex; gap: 8px; }
+  .tc-actions .btn { flex: 1; }
+
+  .pos { color: var(--green); font-weight: 700; }
+  .neg { color: var(--red); font-weight: 700; }
+  .sub { font-size: 0.7rem; color: var(--text2); display: block; margin-top: 2px; }
+
+  .footer-pnl {
+    background: var(--bg2); border-top: 1px solid var(--border);
+    padding: 12px 14px; display: flex; align-items: center; justify-content: space-between;
+    flex-wrap: wrap; gap: 12px; position: sticky; bottom: 0; z-index: 30;
+  }
+  .pnl-group { display: flex; gap: 18px; align-items: center; }
+  .pnl-box-label { font-size: 0.66rem; color: var(--text2); text-transform: uppercase; }
+  .pnl-box-val { font-size: 1.05rem; font-weight: 800; margin-top: 2px; }
+  .empty { text-align: center; padding: 48px 16px; color: var(--text2); background: var(--bg2); border: 1px solid var(--border); border-radius: 10px; }
+
+  @media (max-width: 768px) {
+    .analytics-bar { grid-template-columns: repeat(2, 1fr); }
+    .table-scroll { display: none; }
+    .mobile-cards { display: flex; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>📊 Paper <span>Trading</span></h1>
+  <span class="badge badge-blue" id="poll-badge">● 1s Live: ON</span>
+  <div style="margin-left:auto; display:flex; gap:8px; align-items:center;">
+    <button class="btn btn-outline" onclick="exportLedgerCSV()">⬇ CSV</button>
+    <a href="index.html" class="btn btn-outline">← Screener</a>
+  </div>
+</header>
+
+<div class="toolbar">
+  <div class="toolbar-row">
+    <button class="btn btn-primary" onclick="fetchTrades(true)" id="refresh-btn" style="flex:1;">🔄 Refresh Live Prices</button>
+    <span style="font-size:0.74rem; color:var(--text2);" id="last-poll-label">Connecting…</span>
+    <span style="font-size:0.76rem; color:var(--text2); margin-left:auto;">
+      Open: <strong id="cnt-open" style="color:var(--text)">0</strong> · Closed: <strong id="cnt-closed" style="color:var(--text)">0</strong>
+    </span>
+  </div>
+  <div class="toolbar-row">
+    <label class="chk-label"><input type="checkbox" id="auto-poll" checked onchange="togglePoll()" /> 1s Live Poll</label>
+    <label class="chk-label"><input type="checkbox" id="trailing-sl" checked onchange="saveToggles()" /> Trail SL to Cost</label>
+    <label class="chk-label"><input type="checkbox" id="auto-exit" onchange="saveToggles()" /> Auto-Exit</label>
+    <label class="chk-label"><input type="checkbox" id="alerts-on" checked onchange="enableAlerts()" /> 🔔 Alerts</label>
+  </div>
+</div>
+
+<div class="analytics-bar">
+  <div class="stat-card"><div class="stat-k">Win Rate</div><div class="stat-v" id="st-winrate">0%</div></div>
+  <div class="stat-card"><div class="stat-k">Wins / Losses</div><div class="stat-v" id="st-wl">0 / 0</div></div>
+  <div class="stat-card"><div class="stat-k">Profit Factor</div><div class="stat-v" id="st-pf">0.00</div></div>
+  <div class="stat-card"><div class="stat-k">Avg R:R</div><div class="stat-v" id="st-rr">1:0.00</div></div>
+</div>
+
+<div class="container">
+  <div id="table-wrap"></div>
+  <div class="equity-card" id="equity-card">
+    <div class="equity-title">📈 Cumulative Closed Equity Curve (₹)</div>
+    <canvas id="equity-chart" height="120"></canvas>
+  </div>
+</div>
+
+<div class="footer-pnl">
+  <div class="pnl-group">
+    <div><div class="pnl-box-label">Open P&amp;L</div><div class="pnl-box-val" id="tot-open-pnl">₹0.00</div></div>
+    <div><div class="pnl-box-label">Realized P&amp;L</div><div class="pnl-box-val" id="tot-realized-pnl">₹0.00</div></div>
+  </div>
+  <div><div class="pnl-box-label">Total Net P&amp;L</div><div class="pnl-box-val" id="tot-net-pnl" style="font-size:1.2rem;">₹0.00</div></div>
+</div>
+
+<script>
+const API = '/api';
+let pollTimer = null;
+let isFetching = false;
+let equityChart = null;
+let lastTrades = [];
+const alertedEvents = new Set();
+
+function pnlClass(v) { return v > 0 ? 'pos' : v < 0 ? 'neg' : ''; }
+function fmtPnl(v) { const n = Number(v || 0); return `${n > 0 ? '+' : ''}₹${n.toFixed(2)}`; }
+
+function playBeep(isWin = true) {
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sine'; osc.frequency.value = isWin ? 880 : 330;
+    gain.gain.setValueAtTime(0.12, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.35);
+    osc.connect(gain); gain.connect(ctx.destination);
+    osc.start(); osc.stop(ctx.currentTime + 0.35);
+  } catch (e) {}
+}
+
+function checkAlerts(trades) {
+  if (!document.getElementById('alerts-on').checked) return;
+  trades.forEach(t => {
+    if (t.status !== 'OPEN') return;
+    const st = t.suggestion_type;
+    if (st === 'TARGET_1' || st === 'TARGET_2' || st === 'STOP_LOSS') {
+      const key = `${t.id}_${st}`;
+      if (!alertedEvents.has(key)) {
+        alertedEvents.add(key);
+        playBeep(st !== 'STOP_LOSS');
+        if ('Notification' in window && Notification.permission === 'granted') {
+          new Notification(`Paper Trade: ${t.symbol}`, { body: `${t.exit_suggestion} @ ₹${t.current_price}` });
+        }
+      }
+    }
+  });
+}
+
+function enableAlerts() {
+  if (document.getElementById('alerts-on').checked && 'Notification' in window && Notification.permission === 'default') Notification.requestPermission();
+}
+function saveToggles() {
+  localStorage.setItem('pt_trailing_sl', document.getElementById('trailing-sl').checked ? '1' : '0');
+  localStorage.setItem('pt_auto_exit', document.getElementById('auto-exit').checked ? '1' : '0');
+}
+
+async function fetchTrades(live = true) {
+  if (isFetching) return;
+  isFetching = true;
+  const btn = document.getElementById('refresh-btn');
+  if (live) btn.textContent = '⏳ Refreshing…';
+  const trailingSl = document.getElementById('trailing-sl').checked ? 'true' : 'false';
+  const autoExit = document.getElementById('auto-exit').checked ? 'true' : 'false';
+
+  try {
+    const res = await fetch(`${API}/paper_trades?live=${live ? 'true' : 'false'}&trailing_sl=${trailingSl}&auto_exit=${autoExit}`);
+    if (!res.ok) throw new Error('API error');
+    const data = await res.json();
+    lastTrades = data.trades || [];
+    renderTrades(lastTrades, data.summary || {});
+    checkAlerts(lastTrades);
+  } catch (e) {
+    document.getElementById('last-poll-label').textContent = 'Backend offline';
+  } finally {
+    btn.textContent = '🔄 Refresh Live Prices';
+    isFetching = false;
+  }
+}
+
+function renderEquityCurve(curve) {
+  const card = document.getElementById('equity-card');
+  if (!curve || !curve.length) { card.style.display = 'none'; return; }
+  card.style.display = 'block';
+  if (equityChart) equityChart.destroy();
+  const lastVal = curve[curve.length - 1].cumulative_pnl;
+  equityChart = new Chart(document.getElementById('equity-chart').getContext('2d'), {
+    type: 'line',
+    data: {
+      labels: curve.map(c => c.label),
+      datasets: [{ label: 'Cumulative P&L (₹)', data: curve.map(c => c.cumulative_pnl), borderColor: lastVal >= 0 ? '#3fb950' : '#f85149', backgroundColor: lastVal >= 0 ? 'rgba(63,185,80,0.12)' : 'rgba(248,81,73,0.12)', borderWidth: 2, pointRadius: 3, fill: true, tension: 0.25 }]
+    },
+    options: { responsive: true, plugins: { legend: { labels: { color: '#8b949e', font: { size: 10 } } } }, scales: { x: { ticks: { color: '#8b949e', font: { size: 9 } }, grid: { color: '#21262d' } }, y: { ticks: { color: '#8b949e', font: { size: 9 } }, grid: { color: '#21262d' } } } }
+  });
+}
+
+function getSugBadge(t) {
+  const isOpen = t.status === 'OPEN';
+  const sug = t.exit_suggestion || 'HOLD';
+  if (t.suggestion_type === 'TARGET_1' || t.suggestion_type === 'TARGET_2') return `<span class="badge badge-green">🎯 ${sug}</span>`;
+  if (t.suggestion_type === 'STOP_LOSS') return `<span class="badge badge-red">🛑 ${sug}</span>`;
+  if (!isOpen) return `<span class="badge" style="background:var(--bg3);color:var(--text2);border:1px solid var(--border);">${t.auto_exited ? 'AUTO-EXITED' : t.partial_exit ? 'PARTIAL EXIT' : 'EXITED'}</span>`;
+  return `<span class="badge badge-blue">${sug}</span>`;
+}
+
+function renderTrades(trades, summary) {
+  document.getElementById('cnt-open').textContent = summary.open_count ?? 0;
+  document.getElementById('cnt-closed').textContent = summary.closed_count ?? 0;
+  if (summary.polled_at) document.getElementById('last-poll-label').textContent = `Live: ${summary.polled_at.slice(11)}`;
+
+  const wrEl = document.getElementById('st-winrate');
+  wrEl.textContent = `${summary.win_rate_pct ?? 0}%`;
+  wrEl.className = `stat-v ${(summary.win_rate_pct ?? 0) >= 50 ? 'pos' : ''}`;
+  document.getElementById('st-wl').textContent = `${summary.wins ?? 0} / ${summary.losses ?? 0}`;
+  document.getElementById('st-pf').textContent = `${summary.profit_factor ?? 0}`;
+  document.getElementById('st-rr').textContent = `1:${summary.avg_rr ?? 0}`;
+  renderEquityCurve(summary.equity_curve || []);
+
+  const openEl = document.getElementById('tot-open-pnl'); openEl.textContent = fmtPnl(summary.open_pnl); openEl.className = `pnl-box-val ${pnlClass(summary.open_pnl)}`;
+  const realEl = document.getElementById('tot-realized-pnl'); realEl.textContent = fmtPnl(summary.realized_pnl); realEl.className = `pnl-box-val ${pnlClass(summary.realized_pnl)}`;
+  const netEl = document.getElementById('tot-net-pnl'); netEl.textContent = fmtPnl(summary.total_pnl); netEl.className = `pnl-box-val ${pnlClass(summary.total_pnl)}`;
+
+  const wrap = document.getElementById('table-wrap');
+  if (!trades.length) {
+    wrap.innerHTML = `<div class="empty"><div style="font-size:2rem;">📝</div><h3 style="color:var(--text);margin-top:8px;">No Paper Trades Yet</h3><p style="margin-top:6px;font-size:0.84rem;">Go to <a href="index.html" style="color:var(--blue);">RS Screener</a> and tap <strong>Add to Paper Trading</strong>.</p></div>`;
+    return;
+  }
+
+  const rowsHtml = trades.map(t => {
+    const isOpen = t.status === 'OPEN';
+    const pnlCls = pnlClass(t.live_pnl);
+    const sugBadge = getSugBadge(t);
+    const slExtra = t.sl_trailed ? ' (Trailed)' : '';
+    const targetsText = (t.target_1 || t.stop_loss) ? `T1: ₹${t.target_1 ?? '—'} / T2: ₹${t.target_2 ?? '—'}<span class="sub">SL: ₹${t.stop_loss ?? '—'}${slExtra}</span>` : '—';
+    const halfQty = Math.floor((t.qty || 1) / 2);
+    const partialBtn = (isOpen && (t.qty || 1) >= 2) ? `<button class="btn btn-partial" onclick="exitTrade('${t.id}', ${halfQty})">50% Exit</button>` : '';
+    const dayHL = (t.day_high != null) ? `<span class="pos">H: ₹${t.day_high}</span><span class="sub neg">L: ₹${t.day_low ?? '—'}</span>` : '—';
+
+    return `
+      <tr>
+        <td><strong>${t.symbol}</strong><span class="sub">${t.bias} · Qty ${t.qty}</span></td>
+        <td>₹${t.bought_price}<span class="sub">${t.bought_at || '—'}</span></td>
+        <td>${isOpen ? `<strong>₹${t.current_price}</strong>` : '—'}</td>
+        <td>${dayHL}</td>
+        <td>${targetsText}</td>
+        <td>${sugBadge}</td>
+        <td>${t.sold_price != null ? `<strong>₹${t.sold_price}</strong>` : '—'}</td>
+        <td class="${pnlCls}">${fmtPnl(t.live_pnl)}<span class="sub ${pnlCls}">${t.live_pnl_pct > 0 ? '+' : ''}${t.live_pnl_pct}%</span></td>
+        <td>${t.exit_value != null ? `₹${t.exit_value}` : '—'}</td>
+        <td>${t.exit_at || '—'}</td>
+        <td><div style="display:flex;gap:6px;">${partialBtn}${isOpen ? `<button class="btn btn-exit" onclick="exitTrade('${t.id}')">Exit</button>` : ''}<button class="btn btn-danger" onclick="deleteTrade('${t.id}')">✕</button></div></td>
+      </tr>`;
+  }).join('');
+
+  const cardsHtml = trades.map(t => {
+    const isOpen = t.status === 'OPEN';
+    const pnlCls = pnlClass(t.live_pnl);
+    const sugBadge = getSugBadge(t);
+    const halfQty = Math.floor((t.qty || 1) / 2);
+    const partialBtn = (isOpen && (t.qty || 1) >= 2) ? `<button class="btn btn-partial" onclick="exitTrade('${t.id}', ${halfQty})">50% Exit</button>` : '';
+    return `
+      <div class="trade-card">
+        <div class="tc-head">
+          <div><strong>${t.symbol}</strong> <span style="font-size:0.74rem;color:var(--text2);">(${t.bias} · Qty ${t.qty})</span></div>
+          ${sugBadge}
+        </div>
+        <div class="tc-grid">
+          <div><div class="tc-k">Bought</div><div class="tc-v">₹${t.bought_price}<span class="sub">${t.bought_at || '—'}</span></div></div>
+          <div><div class="tc-k">${isOpen ? 'Live Price' : 'Sold Price'}</div><div class="tc-v">₹${isOpen ? t.current_price : (t.sold_price ?? '—')}</div></div>
+          <div><div class="tc-k">Day High / Low</div><div class="tc-v">${t.day_high != null ? `<span class="pos">H: ₹${t.day_high}</span> / <span class="neg">L: ₹${t.day_low ?? '—'}</span>` : '—'}</div></div>
+          <div><div class="tc-k">Live P&amp;L</div><div class="tc-v ${pnlCls}">${fmtPnl(t.live_pnl)} (${t.live_pnl_pct > 0 ? '+' : ''}${t.live_pnl_pct}%)</div></div>
+          <div><div class="tc-k">Targets / SL</div><div class="tc-v" style="font-size:0.76rem;">T1: ₹${t.target_1 ?? '—'} · T2: ₹${t.target_2 ?? '—'}<span class="sub">SL: ₹${t.stop_loss ?? '—'}${t.sl_trailed ? ' (Trailed)' : ''}</span></div></div>
+          <div><div class="tc-k">Exit Value / Time</div><div class="tc-v" style="font-size:0.76rem;">${t.exit_value != null ? `₹${t.exit_value}` : '—'}<span class="sub">${t.exit_at || '—'}</span></div></div>
+        </div>
+        <div class="tc-actions">
+          ${partialBtn}
+          ${isOpen ? `<button class="btn btn-exit" onclick="exitTrade('${t.id}')">Exit Trade</button>` : ''}
+          <button class="btn btn-danger" onclick="deleteTrade('${t.id}')" style="flex:0 0 44px;">✕</button>
+        </div>
+      </div>`;
+  }).join('');
+
+  wrap.innerHTML = `
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th>Stock</th><th>Bought</th><th>Live</th><th>Day H/L</th><th>Target/SL</th><th>Suggestion</th><th>Sold</th><th>P&amp;L</th><th>Exit Val</th><th>Exit Time</th><th>Actions</th></tr></thead>
+        <tbody>${rowsHtml}</tbody>
+      </table>
+    </div>
+    <div class="mobile-cards">${cardsHtml}</div>`;
+}
+
+async function exitTrade(id, exitQty = null) {
+  try {
+    const res = await fetch(`${API}/paper_trades/${id}/exit`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(exitQty ? { exit_qty: exitQty } : {}) });
+    if (res.ok) await fetchTrades(false);
+  } catch (e) {}
+}
+async function deleteTrade(id) {
+  try {
+    const res = await fetch(`${API}/paper_trades/${id}`, { method: 'DELETE' });
+    if (res.ok) await fetchTrades(false);
+  } catch (e) {}
+}
+
+function exportLedgerCSV() {
+  if (!lastTrades.length) { alert('No paper trades to export.'); return; }
+  const headers = ['Symbol', 'Status', 'Bias', 'Qty', 'BoughtPrice', 'BoughtAt', 'LiveOrSoldPrice', 'DayHigh', 'DayLow', 'Target1', 'Target2', 'StopLoss', 'PnL', 'PnLPct', 'ExitValue', 'ExitAt'];
+  const lines = [headers.join(',')];
+  lastTrades.forEach(t => lines.push([t.symbol, t.status, t.bias, t.qty, t.bought_price, `"${t.bought_at || ''}"`, t.status === 'CLOSED' ? (t.sold_price ?? '') : (t.current_price ?? ''), t.day_high ?? '', t.day_low ?? '', t.target_1 ?? '', t.target_2 ?? '', t.stop_loss ?? '', t.live_pnl ?? '', t.live_pnl_pct ?? '', t.exit_value ?? '', `"${t.exit_at || ''}"`].join(',')));
+  const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href = url; a.download = `paper_trading_mobile_${new Date().toISOString().slice(0, 10)}.csv`; a.click(); URL.revokeObjectURL(url);
+}
+
+function togglePoll() {
+  const on = document.getElementById('auto-poll').checked;
+  const badge = document.getElementById('poll-badge');
+  if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+  if (on) {
+    badge.className = 'badge badge-blue'; badge.textContent = '● 1s Live: ON';
+    pollTimer = setInterval(() => fetchTrades(true), 1000);
+  } else {
+    badge.className = 'badge badge-yellow'; badge.textContent = '⏸ Live: PAUSED';
+  }
+}
+
+window.onload = async () => {
+  const savedTrail = localStorage.getItem('pt_trailing_sl');
+  const savedAuto = localStorage.getItem('pt_auto_exit');
+  if (savedTrail !== null) document.getElementById('trailing-sl').checked = savedTrail === '1';
+  if (savedAuto !== null) document.getElementById('auto-exit').checked = savedAuto === '1';
+  await fetchTrades(true);
+  togglePoll();
+};
+</script>
+</body>
+</html>
